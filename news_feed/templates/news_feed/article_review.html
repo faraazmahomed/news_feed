@@ -1,0 +1,28 @@
+{% extends "news_feed/base.html" %}
+{% block title %}Review Articles{% endblock %}
+{% block content %}
+<h2>Pending Approval</h2>
+{% for article in pending_articles %}
+  <article>
+    <h3>{{ article.title }}</h3>
+    <p>By {{ article.author.username }}</p>
+    <p>{{ article.content|linebreaks }}</p>
+    <form method="post" action="{% url 'news_feed:article_approve' article.pk %}">
+      {% csrf_token %}
+      <button type="submit">Approve</button>
+    </form>
+  </article>
+{% empty %}
+  <p>No pending articles to review.</p>
+{% endfor %}
+
+<h2>All Articles</h2>
+{% for article in all_articles %}
+  <article>
+    <h3>{{ article.title }}</h3>
+    <p>By {{ article.author.username }} — Approved: {{ article.approved }}</p>
+  </article>
+{% empty %}
+  <p>No articles found.</p>
+{% endfor %}
+{% endblock %}

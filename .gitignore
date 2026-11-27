@@ -1,0 +1,44 @@
+.gitignore — News Feed Capstone (news_feed)
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Django runtime & static/media artifacts
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+/staticfiles/
+/media/
+
+# Testing & coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# Editors & OS metadata
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini

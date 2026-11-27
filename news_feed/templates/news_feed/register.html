@@ -1,0 +1,10 @@
+{% extends "news_feed/base.html" %}
+{% block title %}Register Reader{% endblock %}
+{% block content %}
+<h2>Create a Reader Account</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Register</button>
+</form>
+{% endblock %}

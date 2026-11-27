@@ -1,0 +1,21 @@
+{% extends "news_feed/base.html" %}
+{% block title %}Newsletters{% endblock %}
+{% block content %}
+<h2>Newsletters</h2>
+{% if perms.news_feed.add_newsletter %}
+  <p><a href="{% url 'news_feed:newsletter_create' %}">New Newsletter</a></p>
+{% endif %}
+{% for item in newsletters %}
+  <section>
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.description }}</p>
+    <ul>
+      {% for art in item.articles.all %}
+        <li>{{ art.title }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% empty %}
+  <p>No newsletters available.</p>
+{% endfor %}
+{% endblock %}

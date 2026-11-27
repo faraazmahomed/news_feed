@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}News Feed{% endblock %}</title>
+</head>
+<body>
+  <header>
+    <h1><a href="{% url 'news_feed:article_list' %}">News Feed</a></h1>
+    <nav>
+      <a href="{% url 'news_feed:article_list' %}">Articles</a>
+      {% if can_review %}
+        <a href="{% url 'news_feed:article_review' %}">Review Queue</a>
+      {% endif %}
+      <a href="{% url 'news_feed:newsletter_list' %}">Newsletters</a>
+      {% if user.is_authenticated %}
+        <span>{{ user.username }}</span>
+      {% else %}
+        <a href="{% url 'news_feed:register' %}">Register</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
