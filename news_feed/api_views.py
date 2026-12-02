@@ -1,4 +1,8 @@
-"""REST API views for News Feed articles and auth."""
+"""REST API views for News Feed authentication and articles.
+
+Provides token login, article listing and creation, subscribed
+article feeds, and single-article retrieval, update, and deletion.
+"""
 
 from django.contrib.auth import authenticate
 from django.db.models import Q
@@ -20,12 +24,19 @@ from news_feed.serializers import ArticleSerializer
 
 
 class TokenLoginView(APIView):
-    """Authenticate credentials and return an auth token."""
+    """Authenticate credentials and issue an API auth token."""
 
     permission_classes = [AllowAny]
 
     def post(self, request) -> Response:
-        """Issue or fetch token for valid credentials."""
+        """Issue or fetch an auth token for valid credentials.
+
+        :param request: Incoming DRF request containing ``username``
+            and ``password``.
+        :type request: rest_framework.request.Request
+        :return: Token payload or unauthorized error response.
+        :rtype: rest_framework.response.Response
+        """
         username = request.data.get("username", "")
         password = request.data.get("password", "")
         user = authenticate(
@@ -56,7 +67,13 @@ class ArticleListCreateAPIView(APIView):
     permission_classes = [ArticleRolePermission]
 
     def get(self, request) -> Response:
-        """Return all approved articles."""
+        """Return all approved articles serialized for the client.
+
+        :param request: Incoming DRF request.
+        :type request: rest_framework.request.Request
+        :return: Response containing approved articles.
+        :rtype: rest_framework.response.Response
+        """
         articles = Article.objects.filter(
             approved=True
         ).select_related("author", "publisher")
@@ -70,7 +87,13 @@ class ArticleListCreateAPIView(APIView):
         )
 
     def post(self, request) -> Response:
-        """Create an article (journalists only)."""
+        """Create a new article if the user is a journalist.
+
+        :param request: Incoming DRF request with article fields.
+        :type request: rest_framework.request.Request
+        :return: Created article payload or forbidden error response.
+        :rtype: rest_framework.response.Response
+        """
         if not is_journalist_user(request.user):
             return Response(
                 {
@@ -97,12 +120,21 @@ class ArticleListCreateAPIView(APIView):
 
 
 class SubscribedArticlesAPIView(APIView):
-    """List approved articles from subscribed sources."""
+    """List approved articles matching user subscriptions."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request) -> Response:
-        """Return approved articles for subscriptions."""
+        """Return approved articles for subscribed sources.
+
+        Includes approved articles from subscribed publishers or
+        followed journalists.
+
+        :param request: Authenticated DRF request.
+        :type request: rest_framework.request.Request
+        :return: Response with matching approved articles.
+        :rtype: rest_framework.response.Response
+        """
         user = request.user
         pub_ids = user.publisher_subs.values_list(
             "pk", flat=True
@@ -139,7 +171,15 @@ class ArticleDetailAPIView(APIView):
     def _get_authorized_article(
         self, request, pk: int
     ) -> Article:
-        """Fetch article and enforce object permissions."""
+        """Fetch an article by primary key and check permissions.
+
+        :param request: Incoming DRF request.
+        :type request: rest_framework.request.Request
+        :param pk: Primary key of the target article.
+        :type pk: int
+        :return: Authorized ``Article`` instance.
+        :rtype: news_feed.models.Article
+        """
         article = get_object_or_404(
             Article.objects.select_related(
                 "author", "publisher"
@@ -150,7 +190,15 @@ class ArticleDetailAPIView(APIView):
         return article
 
     def get(self, request, pk: int) -> Response:
-        """Retrieve a single article by primary key."""
+        """Retrieve a single article by primary key.
+
+        :param request: Incoming DRF request.
+        :type request: rest_framework.request.Request
+        :param pk: Primary key of the article to retrieve.
+        :type pk: int
+        :return: Serialized article response.
+        :rtype: rest_framework.response.Response
+        """
         article = self._get_authorized_article(request, pk)
         serializer = ArticleSerializer(
             article,
@@ -161,7 +209,15 @@ class ArticleDetailAPIView(APIView):
         )
 
     def put(self, request, pk: int) -> Response:
-        """Update an article (editors or owner)."""
+        """Update an existing article by primary key.
+
+        :param request: Incoming DRF request with updated fields.
+        :type request: rest_framework.request.Request
+        :param pk: Primary key of the article to update.
+        :type pk: int
+        :return: Serialized updated article response.
+        :rtype: rest_framework.response.Response
+        """
         article = self._get_authorized_article(request, pk)
         serializer = ArticleSerializer(
             article,
@@ -179,7 +235,15 @@ class ArticleDetailAPIView(APIView):
         )
 
     def delete(self, request, pk: int) -> Response:
-        """Delete an article (editors or owner)."""
+        """Delete an article by primary key.
+
+        :param request: Incoming DRF request.
+        :type request: rest_framework.request.Request
+        :param pk: Primary key of the article to delete.
+        :type pk: int
+        :return: Empty 204 response on deletion.
+        :rtype: rest_framework.response.Response
+        """
         article = self._get_authorized_article(request, pk)
         article.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
