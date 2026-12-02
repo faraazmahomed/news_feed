@@ -1,4 +1,10 @@
-"""Django settings for capstone project."""
+"""Django settings for the Capstone news feed project.
+
+Configures environment-driven security keys, debug flags, allowed
+hosts, installed applications, middleware, template engines, MySQL
+database settings, custom user authentication, Django REST Framework
+defaults, and email parameters.
+"""
 
 import os
 from pathlib import Path
