@@ -1,4 +1,8 @@
-"""Admin registrations for the News Feed application."""
+"""Django admin registrations for the News Feed application.
+
+Configures admin interfaces and filtering for custom users,
+publishers, articles, and newsletters.
+"""
 
 from django.contrib import admin
 from django.contrib.auth.admin import (
@@ -14,7 +18,11 @@ from news_feed.models import (
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    """Admin configuration for the custom User model."""
+    """Admin configuration for the custom ``User`` model.
+
+    Extends ``BaseUserAdmin`` with role display and subscription
+    management fields.
+    """
 
     list_display = (
         "username",
@@ -65,7 +73,7 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Publisher)
 class PublisherAdmin(admin.ModelAdmin):
-    """Admin configuration for Publisher."""
+    """Admin configuration for ``Publisher`` records."""
 
     list_display = ("name",)
     search_fields = ("name",)
@@ -74,7 +82,7 @@ class PublisherAdmin(admin.ModelAdmin):
 
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
-    """Admin configuration for Article."""
+    """Admin configuration for ``Article`` records."""
 
     list_display = (
         "title",
@@ -94,7 +102,7 @@ class ArticleAdmin(admin.ModelAdmin):
 
 @admin.register(Newsletter)
 class NewsletterAdmin(admin.ModelAdmin):
-    """Admin configuration for Newsletter."""
+    """Admin configuration for ``Newsletter`` records."""
 
     list_display = ("title", "author", "created_at")
     list_filter = ("created_at", "author")
