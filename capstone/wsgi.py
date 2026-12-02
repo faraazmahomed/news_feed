@@ -1,16 +1,19 @@
-"""WSGI configuration for the Capstone project.
+"""
+WSGI config for capstone project.
 
-Exposes the WSGI callable as a module-level variable named
-``application`` for WSGI-compatible web servers.
+It exposes the WSGI callable as a module-level variable
+named ``application``.
 
-See https://docs.djangoproject.com/en/6.1/howto/deployment/wsgi/
-for deployment details.
+For more information on this file, see
+https://docs.djangoproject.com/en/6.1/howto/deployment/wsgi/
 """
 
 import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "capstone.settings")
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE", "capstone.settings"
+)
 
 application = get_wsgi_application()
