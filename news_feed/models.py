@@ -1,4 +1,8 @@
-"""Models for the News Feed application."""
+"""Database models and role group setup for the News Feed app.
+
+Defines custom users, publishers, articles, newsletters, and a helper
+to provision role-based permission groups.
+"""
 
 from django.contrib.auth.models import (
     AbstractUser,
@@ -11,10 +15,15 @@ from django.db import models
 
 
 class User(AbstractUser):
-    """Custom user model with role, subs, and groups."""
+    """Custom user model supporting roles and subscriptions.
+
+    Users can act as readers with publisher/journalist
+    subscriptions, editors, or journalists authoring articles and
+    newsletters.
+    """
 
     class Role(models.TextChoices):
-        """Available user roles in the application."""
+        """Available role choices for application users."""
 
         READER = "reader", "Reader"
         EDITOR = "editor", "Editor"
@@ -38,25 +47,45 @@ class User(AbstractUser):
     )
 
     def get_publisher_subscriptions(self):
-        """Return publisher subs for readers only."""
+        """Return publisher subscriptions for reader users.
+
+        :return: Queryset of subscribed publishers, or ``None`` if the
+            user is not a reader.
+        :rtype: django.db.models.QuerySet | None
+        """
         if self.role != self.Role.READER:
             return None
         return self.publisher_subs.all()
 
     def get_journalist_subscriptions(self):
-        """Return journalist subs for readers only."""
+        """Return journalist subscriptions for reader users.
+
+        :return: Queryset of followed journalists, or ``None`` if the
+            user is not a reader.
+        :rtype: django.db.models.QuerySet | None
+        """
         if self.role != self.Role.READER:
             return None
         return self.journalist_subs.all()
 
     def get_independent_articles(self):
-        """Return independent articles for journalists."""
+        """Return articles without a publisher for journalists.
+
+        :return: Queryset of independent articles, or ``None`` if the
+            user is not a journalist.
+        :rtype: django.db.models.QuerySet | None
+        """
         if self.role != self.Role.JOURNALIST:
             return None
         return self.articles.filter(publisher__isnull=True)
 
     def get_independent_newsletters(self):
-        """Return independent newsletters for journalists."""
+        """Return newsletters with publisher-free articles.
+
+        :return: Queryset of matching newsletters for journalists, or
+            ``None`` if the user is not a journalist.
+        :rtype: django.db.models.QuerySet | None
+        """
         if self.role != self.Role.JOURNALIST:
             return None
         return self.newsletters.filter(
@@ -64,7 +93,7 @@ class User(AbstractUser):
         ).distinct()
 
     def apply_role_rules(self) -> None:
-        """Clear subscriptions when user is not a reader."""
+        """Clear subscriptions when the user is not a reader."""
         if not self.pk:
             return
         if self.role != self.Role.READER:
@@ -72,7 +101,7 @@ class User(AbstractUser):
             self.journalist_subs.clear()
 
     def sync_role_group(self) -> None:
-        """Assign user to the group matching their role."""
+        """Assign the user to the group matching their current role."""
         if not self.pk:
             return
         group_name = self.role.capitalize()
@@ -86,7 +115,11 @@ class User(AbstractUser):
         self.groups.add(group)
 
     def save(self, *args, **kwargs) -> None:
-        """Save user, apply role rules, and sync group."""
+        """Persist the user and enforce role rules and group sync.
+
+        :param args: Positional arguments passed to ``AbstractUser.save``.
+        :param kwargs: Keyword arguments passed to ``AbstractUser.save``.
+        """
         super().save(*args, **kwargs)
         self.apply_role_rules()
         self.sync_role_group()
@@ -108,17 +141,21 @@ class Publisher(models.Model):
     )
 
     class Meta:
-        """Metadata options for Publisher."""
+        """Metadata options for ``Publisher``."""
 
         ordering = ["name"]
 
     def __str__(self) -> str:
-        """Return the publisher name."""
+        """Return the publisher name.
+
+        :return: Publisher name string.
+        :rtype: str
+        """
         return self.name
 
 
 class Article(models.Model):
-    """Represents a news article by author/publisher."""
+    """Represents a news article authored for a publisher or independently."""
 
     title = models.CharField(max_length=200)
     content = models.TextField()
@@ -138,7 +175,7 @@ class Article(models.Model):
     approved = models.BooleanField(default=False)
 
     class Meta:
-        """Metadata options for Article."""
+        """Metadata options for ``Article``."""
 
         ordering = ["-created_at"]
         permissions = [
@@ -146,7 +183,11 @@ class Article(models.Model):
         ]
 
     def clean(self) -> None:
-        """Ensure article links to journalist or publisher."""
+        """Validate that the article has a journalist author or publisher.
+
+        :raises django.core.exceptions.ValidationError: If neither a
+            journalist author nor a publisher is assigned.
+        """
         is_journalist = (
             self.author_id is not None
             and self.author.role == User.Role.JOURNALIST
@@ -158,17 +199,25 @@ class Article(models.Model):
             )
 
     def save(self, *args, **kwargs) -> None:
-        """Validate and save the article instance."""
+        """Run full model validation before saving the article.
+
+        :param args: Positional arguments passed to ``models.Model.save``.
+        :param kwargs: Keyword arguments passed to ``models.Model.save``.
+        """
         self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
-        """Return the article title."""
+        """Return the article title.
+
+        :return: Article title string.
+        :rtype: str
+        """
         return self.title
 
 
 class Newsletter(models.Model):
-    """Curated collection of articles by a journalist."""
+    """Curated collection of articles compiled by an author."""
 
     title = models.CharField(max_length=200)
     description = models.TextField()
@@ -185,17 +234,25 @@ class Newsletter(models.Model):
     )
 
     class Meta:
-        """Metadata options for Newsletter."""
+        """Metadata options for ``Newsletter``."""
 
         ordering = ["-created_at"]
 
     def __str__(self) -> str:
-        """Return the newsletter title."""
+        """Return the newsletter title.
+
+        :return: Newsletter title string.
+        :rtype: str
+        """
         return self.title
 
 
 def ensure_role_permissions() -> None:
-    """Create role groups and assign model permissions."""
+    """Create role groups and assign model-level permissions.
+
+    Provisions ``Reader``, ``Editor``, and ``Journalist`` groups with
+    their corresponding ``Article`` and ``Newsletter`` permissions.
+    """
     article_ct = ContentType.objects.get_for_model(Article)
     newsletter_ct = ContentType.objects.get_for_model(
         Newsletter
