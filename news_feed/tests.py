@@ -1,4 +1,8 @@
-"""Automated unit tests for News Feed app and API."""
+"""Automated API and model test suite for the News Feed app.
+
+Tests role group assignment, subscription rules, newsletters,
+approval notifications, and REST API permissions.
+"""
 
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
@@ -18,10 +22,10 @@ User = get_user_model()
 
 
 class NewsFeedSuiteTests(APITestCase):
-    """Consolidated tests for roles, signals, and API."""
+    """Test suite covering roles, signals, and News Feed API endpoints."""
 
     def setUp(self) -> None:
-        """Create publishers, users, and sample data."""
+        """Set up role groups, test users, publishers, and articles."""
         ensure_role_permissions()
         self.pwd = "Password123!"
         self.pub_sub = Publisher.objects.create(
@@ -75,7 +79,11 @@ class NewsFeedSuiteTests(APITestCase):
         )
 
     def _authenticate_as(self, user: User) -> None:
-        """Obtain token via /api/token/ and set header."""
+        """Authenticate the test client with a token for ``user``.
+
+        :param user: User account to log in as.
+        :type user: django.contrib.auth.models.AbstractUser
+        """
         url = reverse("news_feed:api_token")
         resp = self.client.post(
             url,
@@ -94,7 +102,7 @@ class NewsFeedSuiteTests(APITestCase):
         )
 
     def test_roles_subs_and_newsletters(self) -> None:
-        """Verify role groups, subs, rules, newsletters."""
+        """Verify role groups, subscriptions, role rules, and newsletters."""
         self.assertTrue(
             self.reader.groups.filter(
                 name="Reader"
@@ -159,7 +167,11 @@ class NewsFeedSuiteTests(APITestCase):
     def test_approval_signal_emails_and_webhook(
         self, mock_post
     ) -> None:
-        """Verify approval emails subs and POSTs API."""
+        """Verify article approval emails subscribers and POSTs webhook.
+
+        :param mock_post: Mocked ``requests.post`` callable.
+        :type mock_post: unittest.mock.MagicMock
+        """
         mail.outbox.clear()
         mock_post.return_value.status_code = 201
         self.pending_article.approved = True
@@ -179,7 +191,7 @@ class NewsFeedSuiteTests(APITestCase):
     def test_api_auth_reader_and_journo_create(
         self,
     ) -> None:
-        """Verify auth, subscribed feed, and creation."""
+        """Verify API authentication, feeds, and article creation rules."""
         list_url = reverse(
             "news_feed:api_article_list_create"
         )
@@ -254,7 +266,11 @@ class NewsFeedSuiteTests(APITestCase):
     def test_editor_approves_and_deletes_article(
         self, mock_post
     ) -> None:
-        """Verify editor approves and deletes via API."""
+        """Verify an editor can approve and delete an article via API.
+
+        :param mock_post: Mocked ``requests.post`` callable.
+        :type mock_post: unittest.mock.MagicMock
+        """
         mock_post.return_value.status_code = 201
         self._authenticate_as(self.editor)
         detail_url = reverse(
