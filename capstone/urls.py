@@ -1,4 +1,8 @@
-"""Root URL configuration for the Capstone project."""
+"""Root URL configuration for the Capstone project.
+
+Maps the Django admin interface and delegates application routes to
+``news_feed.urls``.
+"""
 
 from django.contrib import admin
 from django.urls import include, path
