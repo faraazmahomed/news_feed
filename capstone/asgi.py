@@ -1,16 +1,16 @@
-"""
-ASGI config for capstone project.
+"""ASGI configuration for the Capstone project.
 
-It exposes the ASGI callable as a module-level variable named ``application``.
+Exposes the ASGI callable as a module-level variable named
+``application`` for asynchronous web servers.
 
-For more information on this file, see
-https://docs.djangoproject.com/en/6.1/howto/deployment/asgi/
+See https://docs.djangoproject.com/en/6.1/howto/deployment/asgi/
+for deployment details.
 """
 
 import os
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'capstone.settings')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "capstone.settings")
 
 application = get_asgi_application()
