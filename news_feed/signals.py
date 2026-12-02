@@ -1,4 +1,8 @@
-"""Signals for article approval notifications and webhooks."""
+"""Django signals and notifications for article approvals.
+
+Tracks article approval state transitions, dispatches ``article_approved``,
+emails subscribers, and posts payloads to the internal API endpoint.
+"""
 
 import requests
 from django.conf import settings
@@ -10,7 +14,16 @@ article_approved = Signal()
 
 
 def _collect_subscriber_emails(article) -> list[str]:
-    """Gather unique subscriber emails for an article."""
+    """Collect unique subscriber email addresses for an article.
+
+    Gathers non-empty emails from readers subscribed to the article's
+    publisher or following its author.
+
+    :param article: Approved ``Article`` instance.
+    :type article: news_feed.models.Article
+    :return: Sorted list of unique recipient email addresses.
+    :rtype: list[str]
+    """
     emails = set()
     if article.publisher_id:
         pub_subs = (
@@ -41,7 +54,14 @@ def _collect_subscriber_emails(article) -> list[str]:
 def capture_previous_approval(
     sender, instance, **kwargs
 ) -> None:
-    """Store prior approval state before saving."""
+    """Record prior approval state before saving an article.
+
+    :param sender: Model class sending the signal.
+    :type sender: type[news_feed.models.Article]
+    :param instance: ``Article`` instance being saved.
+    :type instance: news_feed.models.Article
+    :param kwargs: Additional signal keyword arguments.
+    """
     instance._approval_notified = False
     if not instance.pk:
         instance._was_approved = False
@@ -61,7 +81,16 @@ def capture_previous_approval(
 def handle_article_post_save(
     sender, instance, created, **kwargs
 ) -> None:
-    """Emit custom approval signal when newly approved."""
+    """Emit ``article_approved`` when an article transitions to approved.
+
+    :param sender: Model class sending the signal.
+    :type sender: type[news_feed.models.Article]
+    :param instance: Saved ``Article`` instance.
+    :type instance: news_feed.models.Article
+    :param created: Whether the instance was newly created.
+    :type created: bool
+    :param kwargs: Additional signal keyword arguments.
+    """
     was_approved = getattr(
         instance, "_was_approved", False
     )
@@ -86,7 +115,13 @@ def handle_article_post_save(
 def notify_subscribers_and_api(
     sender, article, **kwargs
 ) -> None:
-    """Email subscribers and POST to internal API."""
+    """Notify subscribers by email and POST article data to the API.
+
+    :param sender: Signal sender object or class.
+    :param article: Newly approved ``Article`` instance.
+    :type article: news_feed.models.Article
+    :param kwargs: Additional signal keyword arguments.
+    """
     recipients = _collect_subscriber_emails(article)
     if recipients:
         send_mail(
