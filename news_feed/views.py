@@ -1,4 +1,8 @@
-"""Views for the News Feed application."""
+"""Views and webhook endpoints for the News Feed application.
+
+Handles reader registration, article listing/creation/review/approval,
+newsletter listing/creation, and incoming approved-article webhooks.
+"""
 
 import json
 from django.contrib.auth import get_user_model, login
@@ -28,7 +32,13 @@ from news_feed.models import Article, Newsletter
 
 
 def is_editor(user) -> bool:
-    """Return True if user has Editor role or group."""
+    """Return ``True`` if ``user`` has the Editor role or group.
+
+    :param user: User instance to check.
+    :type user: django.contrib.auth.models.AbstractUser
+    :return: Whether the user is an authenticated editor.
+    :rtype: bool
+    """
     if not user.is_authenticated:
         return False
     user_model = get_user_model()
@@ -43,7 +53,13 @@ def is_editor(user) -> bool:
 def register_reader(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Register a reader account and log the user in."""
+    """Register a new reader account and sign the user in.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Redirect to the article list or rendered form response.
+    :rtype: django.http.HttpResponse
+    """
     if request.method == "POST":
         form = ReaderRegistrationForm(request.POST)
         if form.is_valid():
@@ -67,7 +83,13 @@ def register_reader(
 def article_list(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Display approved or all articles for editors."""
+    """Display approved articles or all articles for editors/managers.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Rendered article list page response.
+    :rtype: django.http.HttpResponse
+    """
     user = request.user
     can_manage = is_editor(user) or user.has_perm(
         "news_feed.change_article"
@@ -99,7 +121,13 @@ def article_list(
 def article_create(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Create a new article for the current user."""
+    """Create a new article authored by the current user.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Redirect to the article list or rendered form response.
+    :rtype: django.http.HttpResponse
+    """
     if request.method == "POST":
         form = ArticleForm(request.POST)
         if form.is_valid():
@@ -120,7 +148,15 @@ def article_create(
 def article_review_list(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Display pending and all articles for editors."""
+    """Display pending and all articles for editor review.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Rendered review queue page response.
+    :rtype: django.http.HttpResponse
+    :raises django.core.exceptions.PermissionDenied: If the user is
+        not an editor.
+    """
     if not is_editor(request.user):
         raise PermissionDenied("Editor access required.")
     pending = Article.objects.filter(
@@ -146,7 +182,17 @@ def article_review_list(
 def article_approve(
     request: HttpRequest, pk: int
 ) -> HttpResponse:
-    """Approve an article and trigger notifications."""
+    """Approve a pending article and trigger post-save notifications.
+
+    :param request: Incoming POST request.
+    :type request: django.http.HttpRequest
+    :param pk: Primary key of the article to approve.
+    :type pk: int
+    :return: Redirect to the review list or article list.
+    :rtype: django.http.HttpResponse
+    :raises django.core.exceptions.PermissionDenied: If the user is
+        not an editor.
+    """
     if not is_editor(request.user):
         raise PermissionDenied("Editor access required.")
     article = get_object_or_404(Article, pk=pk)
@@ -167,7 +213,13 @@ def article_approve(
 def newsletter_list(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Display available newsletters."""
+    """Display available curated newsletters.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Rendered newsletter list page response.
+    :rtype: django.http.HttpResponse
+    """
     newsletters = Newsletter.objects.select_related(
         "author"
     ).prefetch_related("articles")
@@ -189,7 +241,13 @@ def newsletter_list(
 def newsletter_create(
     request: HttpRequest,
 ) -> HttpResponse:
-    """Create a new curated newsletter."""
+    """Create a new curated newsletter for the current user.
+
+    :param request: Incoming HTTP request.
+    :type request: django.http.HttpRequest
+    :return: Redirect to newsletter list or rendered form response.
+    :rtype: django.http.HttpResponse
+    """
     if request.method == "POST":
         form = NewsletterForm(request.POST)
         if form.is_valid():
@@ -203,7 +261,7 @@ def newsletter_create(
     return render(
         request,
         "news_feed/newsletter_form.html",
-        {"form": form},
+        {"form": "form},
     )
 
 
@@ -212,7 +270,13 @@ def newsletter_create(
 def approved_article_api(
     request: HttpRequest,
 ) -> JsonResponse:
-    """Receive POST webhook for an approved article."""
+    """Receive a POST webhook payload for an approved article.
+
+    :param request: Incoming POST request with JSON body.
+    :type request: django.http.HttpRequest
+    :return: JSON acknowledgment or 400 error on invalid JSON.
+    :rtype: django.http.JsonResponse
+    """
     try:
         raw = request.body.decode("utf-8")
         data = json.loads(raw)
