@@ -1,4 +1,8 @@
-"""URL configuration for the News Feed application."""
+"""URL routes for the News Feed application.
+
+Maps HTML views for registration, articles, and newsletters alongside
+token and article REST API endpoints.
+"""
 
 from django.urls import path
 from news_feed import api_views, views
