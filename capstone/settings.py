@@ -80,32 +80,45 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "capstone.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": os.environ.get(
-            "DB_NAME", "newsfeed_db"
-        ),
-        "USER": os.environ.get(
-            "DB_USER", "newsfeed_user"
-        ),
-        "PASSWORD": os.environ.get(
-            "DB_PASSWORD", ""
-        ),
-        "HOST": os.environ.get(
-            "DB_HOST", "127.0.0.1"
-        ),
-        "PORT": os.environ.get(
-            "DB_PORT", "3306"
-        ),
-        "OPTIONS": {
-            "init_command": (
-                "SET sql_mode='STRICT_TRANS_TABLES'"
+USE_MYSQL = (
+    os.environ.get("DB_ENGINE", "").lower() == "mysql"
+    or bool(os.environ.get("DB_PASSWORD"))
+)
+
+if USE_MYSQL:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": os.environ.get(
+                "DB_NAME", "newsfeed_db"
             ),
-            "charset": "utf8mb4",
-        },
+            "USER": os.environ.get(
+                "DB_USER", "newsfeed_user"
+            ),
+            "PASSWORD": os.environ.get(
+                "DB_PASSWORD", ""
+            ),
+            "HOST": os.environ.get(
+                "DB_HOST", "127.0.0.1"
+            ),
+            "PORT": os.environ.get(
+                "DB_PORT", "3306"
+            ),
+            "OPTIONS": {
+                "init_command": (
+                    "SET sql_mode='STRICT_TRANS_TABLES'"
+                ),
+                "charset": "utf8mb4",
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
