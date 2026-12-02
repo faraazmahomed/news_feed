@@ -261,7 +261,7 @@ def newsletter_create(
     return render(
         request,
         "news_feed/newsletter_form.html",
-        {"form": "form},
+        {"form": form},
     )
 
 
