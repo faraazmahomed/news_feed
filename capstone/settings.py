@@ -1,10 +1,4 @@
-"""Django settings for the Capstone news feed project.
-
-Configures environment-driven security keys, debug flags, allowed
-hosts, installed applications, middleware, template engines, MySQL
-database settings, custom user authentication, Django REST Framework
-defaults, and email parameters.
-"""
+"""Django settings for capstone project."""
 
 import os
 from pathlib import Path
@@ -23,7 +17,9 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get("ALLOWED_HOSTS", "").split(",")
+    for host in os.environ.get(
+        "ALLOWED_HOSTS", "127.0.0.1,localhost,[::1]"
+    ).split(",")
     if host.strip()
 ]
 
@@ -86,12 +82,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "capstone.wsgi.application"
 
-USE_MYSQL = (
-    os.environ.get("DB_ENGINE", "").lower() == "mysql"
-    or bool(os.environ.get("DB_PASSWORD"))
-)
+DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 
-if USE_MYSQL:
+if DB_PASSWORD:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
@@ -101,9 +94,7 @@ if USE_MYSQL:
             "USER": os.environ.get(
                 "DB_USER", "newsfeed_user"
             ),
-            "PASSWORD": os.environ.get(
-                "DB_PASSWORD", ""
-            ),
+            "PASSWORD": DB_PASSWORD,
             "HOST": os.environ.get(
                 "DB_HOST", "127.0.0.1"
             ),
